@@ -15,7 +15,9 @@ canvas{display:block;width:100%;height:100%}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.6);transform:translate(-50%,-50%)}
 #hit{position:fixed;right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));width:96px;height:96px;border-radius:50%;border:3px solid #fff;background:rgba(245,197,24,.85);color:#222;font-size:22px;font-weight:800}
 @media (hover:hover) and (pointer:fine){#stick{display:none}}
-.rec #stick,.rec #hit,.rec #df{display:none}#wm{display:none}.rec #wm{display:block;position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font-weight:800;font-size:18px;text-shadow:0 2px 6px #000;pointer-events:none}
+.rbtn{display:none}.recmode .rbtn{display:block}.rec #df{display:none}.rec #stick{display:block}.rec #stick,.rec #hit{pointer-events:none}#hit{transition:transform .08s,filter .08s}#wm{display:none}.rec #wm{display:block;position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font-weight:800;font-size:18px;text-shadow:0 2px 6px #000;pointer-events:none}
+.tk #hud{top:13%;flex-wrap:wrap}.tk #hud span,.tk #hud button{font-size:14px;padding:6px 12px}.tk #df{display:none}
+.tk #hit{right:22%;bottom:22%}.tk #stick{left:6%;bottom:22%}.tk #wm{bottom:auto;top:20%;font-size:16px}
 #start{position:fixed;inset:0;background:rgba(5,15,10,.82);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
 #start div{max-width:420px}#start h1{margin:0 0 10px;font-size:34px}#start p{line-height:1.5;margin:8px 0}
 #go{margin-top:14px;padding:14px 34px;border-radius:30px;border:0;background:var(--accent);color:#222;font-size:20px;font-weight:800}
@@ -29,7 +31,7 @@ canvas{display:block;width:100%;height:100%}
 <p><b>Máy tính:</b> WASD hoặc mũi tên để chạy, Space để đánh/giao bóng.<br><b>Điện thoại:</b> joystick bên trái, nút HIT bên phải.</p>
 <p>Vừa đánh vừa giữ hướng để chọn nơi bóng rơi. Vòng vàng trên sân là điểm bóng sắp rơi.</p>
 <p>Chơi đến 11 điểm, hơn 2 điểm. Chỉ bên giao bóng được ghi điểm.</p><p><b>Luật hai lần nảy:</b> cú trả giao và cú đánh thứ ba phải chờ bóng nảy rồi mới đánh. <b>Luật bếp:</b> đứng trong vùng bếp (gần lưới) thì không được đánh bóng khi chưa nảy.</p>
-<button id="go">Bắt đầu</button><br><button id="demo" style="margin-top:12px;padding:10px 22px;border-radius:26px;border:2px solid #fff;background:transparent;color:#fff;font-size:16px;font-weight:700">▶ Xem demo (máy tự chơi)</button></div></div>
+<button id="go">Bắt đầu</button><div class="rbtn"><button id="demo" style="margin-top:12px;padding:10px 22px;border-radius:26px;border:2px solid #fff;background:transparent;color:#fff;font-size:16px;font-weight:700">▶ Xem demo (máy tự chơi)</button><br><button id="tk" style="margin-top:12px;padding:10px 22px;border-radius:26px;border:2px solid #fff;background:transparent;color:#fff;font-size:16px;font-weight:700">🎬 Chế độ quay TikTok: Tắt</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -137,14 +139,17 @@ function stepBall(dt){const b=ball.p,v=ball.v,pz=b.z;
   if(b.y<R&&v.y<0){const hv=-v.y;b.y=R;v.y=hv<.4?0:hv*.72;v.x*=.92;v.z*=.92;if(hv>.8){SND.bounce();burst(b,4,2,1.2)}onBounce()}
   if(state!=='play'){v.x*=.995;v.z*=.995}}
 function landing(){const b=ball.p,v=ball.v;const t=(v.y+Math.sqrt(Math.max(v.y*v.y+2*G*(b.y-R),0)))/G;return{x:b.x+v.x*t,z:b.z+v.z*t}}
-function pressHit(){if(demo){demo=false;diff=1;document.body.classList.remove('rec');hud();return newGame()}if(state==='over')return newGame();hitBuf=.25;P.swing=1}
+function pulse(){const h=$('hit');h.style.transform='scale(.86)';h.style.filter='brightness(1.35)';setTimeout(()=>{h.style.transform='';h.style.filter=''},170)}
+function pressHit(){if(demo){knob.style.transform='translate(-50%,-50%)';demo=false;diff=1;document.body.classList.remove('rec');hud();return newGame()}if(state==='over')return newGame();hitBuf=.25;P.swing=1}
 // Điều khiển
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();if(!e.repeat)pressHit()}});
 addEventListener('keyup',e=>keys[e.code]=0);
 $('hit').addEventListener('pointerdown',e=>{e.preventDefault();pressHit()});
 $('df').addEventListener('click',()=>{diff=(diff+1)%3;hud()});
 $('go').addEventListener('click',()=>{$('start').style.display='none';audio();newGame()});
-$('demo').addEventListener('click',()=>{$('start').style.display='none';audio();demo=true;diff=2;document.body.classList.add('rec');newGame()});
+if(/quay/.test(location.search+location.hash))document.body.classList.add('recmode');
+$('demo').addEventListener('click',()=>{$('start').style.display='none';audio();demo=true;diff=2;document.body.classList.add('rec','tk');newGame()});
+$('tk').addEventListener('click',e=>{const on=document.body.classList.toggle('tk');e.target.textContent='🎬 Chế độ quay TikTok: '+(on?'Bật':'Tắt')});
 ren.domElement.addEventListener('pointerdown',()=>{if(demo)pressHit()});
 const stick=$('stick'),knob=$('knob');let joy=null,jid=-1;
 function joyMove(e){const r=stick.getBoundingClientRect();let dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2);
@@ -164,7 +169,7 @@ function update(dt){
     P.x=clamp(P.x+ix*5*dt,-3.9,3.9);P.z=clamp(P.z+iy*5*dt,minZ,8.8);
     if(state==='serve'){
       const S=server==='p'?P:A;ball.p.set(S.x+.3,.95,S.z+(server==='p'?-.35:.35));
-      if(server==='p'){if(demo){timer-=dt;if(timer<=0){P.swing=1;doServe(-Math.sign(P.x||1)*1.5+(Math.random()-.5)*.6,-(4.2+Math.random()*1.2))}}else if(hitBuf>0){hitBuf=0;doServe(-Math.sign(P.x||1)*1.5+ix*.8+(Math.random()-.5)*.6,-(4.2+Math.random()*1.4))}}
+      if(server==='p'){if(demo){timer-=dt;if(timer<=0){P.swing=1;pulse();doServe(-Math.sign(P.x||1)*1.5+(Math.random()-.5)*.6,-(4.2+Math.random()*1.2))}}else if(hitBuf>0){hitBuf=0;doServe(-Math.sign(P.x||1)*1.5+ix*.8+(Math.random()-.5)*.6,-(4.2+Math.random()*1.4))}}
       else{timer-=dt;if(timer<=0){A.swing=1;doServe(-Math.sign(A.x)*1.5+(Math.random()-.5)*[1.2,.7,.4][diff],4.2+Math.random()*1.2)}}
     }
     if(state==='play'){
@@ -182,7 +187,8 @@ function update(dt){
         qx=clamp(qx,-3.7,3.7);qz=clamp(qz,1,7.8);
         const ex=qx-P.x,ez=qz-P.z,ed=Math.hypot(ex,ez);
         if(ed>.02){const k=Math.min(1,5*dt/ed);P.x+=ex*k;P.z+=ez*k}
-        if(last!=='p'&&bounces>=1&&b.z>-.1&&b.y<2.2&&Math.hypot(b.x-P.x,b.z-P.z)<1.6){inp.x=(Math.random()-.5);inp.y=Math.random()-.5;shotP(.2+Math.random()*.3);P.swing=1}}
+        const m=ed>.05?Math.min(1,ed):0;knob.style.transform=`translate(calc(-50% + ${ex/(ed||1)*m*38}px),calc(-50% + ${ez/(ed||1)*m*38}px))`;
+        if(last!=='p'&&bounces>=1&&b.z>-.1&&b.y<2.2&&Math.hypot(b.x-P.x,b.z-P.z)<1.6){inp.x=(Math.random()-.5);inp.y=Math.random()-.5;shotP(.2+Math.random()*.3);P.swing=1;pulse()}}
       if(!demo&&hitBuf>0&&last!=='p'&&b.z>-.1){const dd=Math.hypot(b.x-P.x,b.z-P.z);
         if(dd<1.8&&b.y<2.4){hitBuf=0;
           if(bounces===0&&hitN<3)flash('Luật hai lần nảy: chờ bóng nảy rồi mới đánh!');
@@ -199,6 +205,7 @@ function update(dt){
   anim(P,mv(P,dt),dt);anim(A,mv(A,dt),dt);
   if(state==='play'&&ball.v.length()>5)burst(ball.p,1,1,0);updParts(dt);
   $('kw').style.display=(state==='play'&&P.z<2.13)?'inline-block':'none';
+  if(demo&&state!=='play')knob.style.transform='translate(-50%,-50%)';
   const b=ball.p;ballM.position.copy(b);
   const sc=Math.max(.5,1.2-b.y*.15);shadow.position.set(b.x,.025,b.z);shadow.scale.set(sc,sc,sc);
   ring.visible=state==='play'&&last==='a'&&bounces===0&&b.y>R+.05;
